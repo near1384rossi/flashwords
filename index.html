@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>수련이 영단어 카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 신나는 초등 4학년용 단어 공부
+   IDEA: 사탕 가게 진열대 — 단어 한 장 한 장이 포장된 사탕 카드
+   PICTURE: 큰 플래시카드 자체 (단어 + 그림 + 발음 버튼)
+   COLOUR and TYPE: 딸기우유 핑크 + 민트 + 레몬; Jua(한글) + Poppins(영어)
+   LAYOUT: 위 작은 제목/별, 가운데 큰 카드, 아래 큰 버튼 두 개 */
+:root{color-scheme:light dark;--bg:light-dark(#fff0f5,#2a1622);--card:light-dark(#ffffff,#3a2230);--ink:light-dark(#3b1f2b,#ffe9f1);--soft:light-dark(#8a5a6e,#d9a9bd);--pink:#ff4f93;--mint:light-dark(#18a88a,#4fd8b8);--lemon:#ffd23f;--line:light-dark(#f6c9da,#5a3246)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Jua,"Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.en{font-family:Poppins,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px;border-radius:18px}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:30px;font-weight:400;line-height:1.1}
+.chips{display:flex;gap:8px}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-size:18px;white-space:nowrap}
+</style>
+<div class="wrap">
+<header class="top">
+  <h1>수련이의 영단어</h1>
+  <div class="chips"><span class="chip">⭐ <b id="stars">0</b></span><span class="chip">🔥 <b id="streak">0</b>일</span></div>
+</header>
+
+<style>
+.home{margin-top:22px;display:grid;gap:16px}
+.prog{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px 20px}
+.prog p{margin:0 0 10px;font-size:19px}
+.bar{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lemon));border-radius:99px;transition:width .5s}
+.goal{margin-top:10px;color:var(--soft);font-size:15px}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.menu button{padding:22px 14px;font-size:21px;text-align:left;display:grid;gap:4px;border:2px solid var(--line);background:var(--card);box-shadow:0 5px 0 var(--line)}
+.menu button:active{transform:translateY(4px);box-shadow:none}
+.menu button small{font-size:14px;color:var(--soft)}
+.menu .big{grid-column:1/-1;background:var(--pink);color:#fff;border-color:#e03a7c;box-shadow:0 5px 0 #c42c69}
+.menu .big small{color:#ffe0ec}
+</style>
+<section id="home" class="home">
+  <div class="prog">
+    <p>외운 단어 <b id="known">0</b> / <b id="total">0</b></p>
+    <div class="bar"><i id="barFill" style="width:0"></i></div>
+    <div class="goal" id="dueLine"></div>
+  </div>
+  <div class="menu">
+    <button class="big" data-go="study">📖 오늘의 카드 공부<small id="dueSmall">카드를 뒤집으며 외워요</small></button>
+    <button data-go="quizMeaning">❓ 뜻 맞히기<small>4개 중에 골라요</small></button>
+    <button data-go="quizListen">👂 듣고 맞히기<small>소리를 듣고 골라요</small></button>
+    <button data-go="list">📋 단어 목록<small>전체 단어 보기</small></button>
+    <button data-go="wrong">🔁 틀린 단어만<small id="wrongSmall">다시 연습</small></button>
+  </div>
+  <p style="color:var(--soft);font-size:14px;margin:4px 2px">진도는 이 기기의 브라우저에 저장돼요. 아이패드 한 대로 계속 쓰는 걸 추천해요.</p>
+</section>
+
+<style>
+.bar2{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px;gap:10px}
+.back{background:var(--card);border:2px solid var(--line);padding:0 16px}
+.count{color:var(--soft);font-size:17px}
+.stage{perspective:1200px}
+.card{position:relative;min-height:420px;transform-style:preserve-3d;transition:transform .5s;cursor:pointer}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:3px solid var(--line);border-radius:30px;padding:24px;display:flex;flex-direction:column;box-shadow:0 8px 0 var(--line)}
+.front{align-items:center;justify-content:center;text-align:center;gap:6px}
+.front .pic{font-size:90px;line-height:1}
+.front .word{font-size:clamp(44px,12vw,68px);font-weight:700;line-height:1.1;margin-top:10px}
+.front .hint{color:var(--soft);font-size:15px;margin-top:12px}
+.back-f{transform:rotateY(180deg);overflow:auto;gap:10px}
+.say{background:var(--lemon);color:#3b1f2b;min-width:48px;padding:0 14px;font-size:20px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hd .w{font-size:34px;font-weight:700}
+.pr{color:var(--soft);font-size:17px}
+.mean{font-size:22px;line-height:1.4}
+.pos{display:inline-block;font-size:14px;color:#fff;border-radius:8px;padding:0 7px;margin-right:4px;vertical-align:3px}
+.p명{background:#e0457b}.p전{background:#2e9b5f}.p부{background:#c98a2c}.p관{background:#e39b2b}
+.ex{background:var(--bg);border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.ex .s{font-size:17px;line-height:1.35}.ex .k{color:var(--soft);font-size:15px}
+.ex .say{min-height:40px;min-width:40px;font-size:16px;padding:0 8px}
+.tip{color:var(--pink);font-size:15px}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.ans button{font-size:20px;padding:12px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.no{background:light-dark(#ffe3ec,#5a2a3e)}.yes{background:var(--mint);color:#fff}
+.ans button:active{transform:translateY(4px);box-shadow:none}
+</style>
+<section id="study" class="hide">
+  <div class="bar2"><button class="back" data-go="home">← 처음으로</button><span class="count" id="sCount"></span></div>
+  <div class="stage"><div class="card" id="card">
+    <div class="face front" id="front"></div>
+    <div class="face back-f" id="backF"></div>
+  </div></div>
+  <div class="spk" id="spk">
+    <div class="steps"><span id="st1">① 영어 발음</span><span id="st2">② 한국말 뜻</span></div>
+    <button class="mic" id="mic">🎤 영어로 말하기</button>
+    <div class="stat" id="stat">단어를 영어로 소리 내어 말해 봐요</div>
+  </div>
+  <div class="ans"><button class="no" id="bNo">😅 다시 볼래</button><button class="yes" id="bYes">😊 알아요!</button></div>
+</section>
+<style>
+.spk{margin-top:22px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:16px;text-align:center}
+.steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.steps span{border-radius:99px;padding:4px 14px;background:var(--bg);color:var(--soft);font-size:16px;white-space:nowrap}
+.steps span.on{background:var(--lemon);color:#3b1f2b}
+.steps span.ok{background:var(--mint);color:#fff}
+.mic{background:var(--pink);color:#fff;font-size:22px;padding:0 28px;min-height:64px;border-radius:99px;box-shadow:0 5px 0 #c42c69}
+.mic.live{background:#e0245e;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.stat{margin-top:12px;font-size:18px;min-height:28px}
+.stat.good{color:var(--mint)}.stat.bad{color:#ff5a6e}
+.pass{font-size:26px;color:var(--mint)}
+</style>
+
+<style>
+.q{background:var(--card);border:3px solid var(--line);border-radius:30px;padding:28px 20px;text-align:center;box-shadow:0 8px 0 var(--line)}
+.q .qw{font-size:clamp(40px,11vw,60px);font-weight:700;line-height:1.1}
+.q .qp{font-size:70px;line-height:1}
+.q .bigsay{font-size:46px;min-width:120px;min-height:100px;border-radius:30px;background:var(--lemon);color:#3b1f2b}
+.q .qh{color:var(--soft);font-size:16px;margin-top:10px}
+.opts{display:grid;gap:12px;margin-top:20px}
+.opts button{background:var(--card);border:3px solid var(--line);padding:12px 16px;text-align:left;font-size:19px;line-height:1.35}
+.opts button.ok{background:var(--mint);border-color:var(--mint);color:#fff}
+.opts button.bad{background:#ff7a8a;border-color:#ff7a8a;color:#fff}
+.fb{min-height:34px;text-align:center;font-size:22px;margin-top:14px}
+.next{width:100%;margin-top:8px;background:var(--pink);color:#fff;font-size:20px}
+</style>
+<section id="quiz" class="hide">
+  <div class="bar2"><button class="back" data-go="home">← 처음으로</button><span class="count" id="qCount"></span></div>
+  <div class="q" id="qBox"></div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb"></div>
+  <button class="next hide" id="qNext">다음 →</button>
+</section>
+
+<style>
+.done{text-align:center;padding:40px 10px}
+.done .big{font-size:90px;line-height:1}
+.done h2{font-size:32px;font-weight:400;margin:14px 0 6px}
+.done p{color:var(--soft);font-size:18px;margin:0 0 24px}
+.done button{background:var(--pink);color:#fff;padding:0 28px;font-size:20px}
+</style>
+<section id="done" class="hide done">
+  <div class="big" id="dEmoji">🎉</div>
+  <h2 id="dTitle">잘했어요!</h2>
+  <p id="dText"></p>
+  <button data-go="home">처음으로</button>
+</section>
+
+<style>
+.list{display:grid;gap:10px;margin-top:4px}
+.row{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.row .e{font-size:30px}
+.row .t{flex:1}
+.row .t b{font-size:21px}
+.row .t div{color:var(--soft);font-size:15px;line-height:1.35}
+.lv{font-size:13px;white-space:nowrap;color:var(--soft)}
+.reset{margin-top:20px;background:transparent;border:2px dashed var(--line);color:var(--soft);width:100%;font-size:15px}
+</style>
+<section id="list" class="hide">
+  <div class="bar2"><button class="back" data-go="home">← 처음으로</button><span class="count">단어 목록</span></div>
+  <div class="list" id="listBox"></div>
+  <button class="reset" id="reset">진도 처음부터 다시 하기</button>
+  <div id="resetAsk" class="hide" style="text-align:center;margin-top:10px">정말 지울까요? <button class="back" id="resetYes" style="margin-left:8px">네, 지워요</button></div>
+</section>
+</div>
+
+<script>
+{
+/* 단어 데이터: 초등 필수 영단어 책 001~007 (사진으로 받은 페이지) */
+const WORDS=[
+ {id:1,ko:["하나"],acc:["a","an","ah","uh","ann","and","in"],w:"a / an",say:"a, an",pr:"[ə, ən] 어, 언",pic:"🍎",m:[["관","(어떤) 하나의"]],ex:[["This is a good computer.","이것은 좋은 컴퓨터예요."],["Give me an apple, please.","사과 하나 주세요."]],tip:"모음(a, e, i, o, u)으로 시작하는 단어 앞에서는 an을 써요."},
+ {id:2,ko:["관한","관해","대하여","대해","약","쯤","정도"],w:"about",pr:"[əbáut] 어바우트",pic:"🐶",m:[["전","~에 관한, ~에 대하여"],["부","약, ~쯤"]],ex:[["Tell me about your puppy.","당신의 강아지에 대해 얘기해 주세요."],["I have about ten ribbons.","나는 리본을 열 개쯤 가지고 있어."]]},
+ {id:3,ko:["위"],w:"above",pr:"[əbʌ́v] 어버브",pic:"✈️",m:[["전","~보다 위에"],["부","위쪽에, 위에"]],ex:[["The plane is flying above the city.","비행기가 도시 위를 날고 있어요."],["She is looking at the wall clock above.","그녀는 위에 있는 벽시계를 보고 있어요."]],tip:"반대말: below (~보다 아래에)"},
+ {id:4,ko:["학교","학원","교육기관","학술원","아카데미"],w:"academy",pr:"[əkǽdəmi] 어캐더미",pic:"🏫",m:[["명","학교, 학원, 교육기관"]],ex:[["He attends an academy of music for his dream.","그는 꿈을 위해 음악학교에 다녀요."],["I entered the Air Force Academy to be a pilot.","나는 조종사가 되려고 공군사관학교에 들어갔다."]]},
+ {id:5,ko:["강세","악센트","액센트","말투","억양","사투리"],w:"accent",pr:"[ǽksent] 액센트",pic:"🗣️",m:[["명","강세, 말투, 억양"]],ex:[["Where is the accent in this word?","이 단어의 강세는 어디에 있나요?"],["She has an Indian accent.","그녀는 인도 억양이 있어요."]]},
+ {id:6,ko:["사고"],w:"accident",pr:"[ǽksidənt] 액시던트",pic:"🚑",m:[["명","사고, 교통사고"]],ex:[["I had an accident on the street.","나는 길에서 사고를 당했어요."]]},
+ {id:7,ko:["가로질러","가로질","건너","건너편"],w:"across",pr:"[əkrɔ́ːs] 어크로오스",pic:"🌉",m:[["전","가로질러, 건너편에"],["부","건너서"]],ex:[["I live across the river.","나는 강 건너에 살아요."],["He came across the field on a bicycle.","그는 자전거를 타고 들판을 가로질러 왔어요."]]}
+];
+const KEY="flash_suryeon_v1", GAP=[0,1,2,4,7,14]; /* 상자 단계별 다음 복습까지 날짜 */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const addDays=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let S={stars:0,streak:0,last:"",box:{},due:{},wrong:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const box=w=>S.box[w.id]||0;
+const isDue=w=>!S.due[w.id]||S.due[w.id]<=today();
+const meanText=w=>w.m.map(x=>x[1]).join(" / ");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function touchDay(){const t=today();if(S.last===t)return;S.streak=(S.last===addDays(-1))?S.streak+1:1;S.last=t;save()}
+function star(n){S.stars+=n;$("#stars").textContent=S.stars}
+
+function show(id){if(id!=="study"&&typeof stopRec==="function")try{stopRec()}catch(e){}["home","study","quiz","done","list"].forEach(x=>$("#"+x).classList.toggle("hide",x!==id));window.scrollTo(0,0)}
+function renderHome(){
+  const k=WORDS.filter(w=>box(w)>=3).length, due=WORDS.filter(isDue).length, wr=Object.keys(S.wrong).length;
+  $("#stars").textContent=S.stars;
+  $("#streak").textContent=(S.last===today()||S.last===addDays(-1))?S.streak:0;
+  $("#known").textContent=k;$("#total").textContent=WORDS.length;
+  $("#barFill").style.width=(k/WORDS.length*100)+"%";
+  $("#dueLine").textContent=due?`오늘 복습할 카드 ${due}장이 기다리고 있어요.`:"오늘 복습 끝! 내일 또 만나요.";
+  $("#dueSmall").textContent=due?`카드 ${due}장`:"오늘 몫은 끝 — 한 번 더 볼 수도 있어요";
+  $("#wrongSmall").textContent=wr?`${wr}개`:"아직 없어요";
+  show("home");
+}
+
+/* ---- 카드 공부 ---- */
+let deck=[],cur=null,doneN=0,goodN=0;
+function startStudy(list){
+  deck=shuffle(list.length?list:WORDS);doneN=0;goodN=0;touchDay();nextCard();show("study");
+}
+function nextCard(){
+  if(!deck.length){finish("📖",`카드 공부 끝!`,`알아요 ${goodN}번 · 별 ${goodN}개를 모았어요.`);return}
+  cur=deck[0];$("#card").classList.remove("flip");resetSpeak();
+  $("#sCount").textContent=`남은 카드 ${deck.length}`;
+  $("#front").innerHTML=`<div class="pic">${cur.pic}</div><div class="word en">${esc(cur.w)}</div>
+    <button class="say" data-say="${esc(cur.say||cur.w)}">🔊 듣기</button><div class="hint">카드를 누르면 뜻이 나와요</div>`;
+  $("#backF").innerHTML=`<div class="hd"><span class="w en">${esc(cur.w)}</span><button class="say" data-say="${esc(cur.say||cur.w)}">🔊</button></div>
+    <div class="pr en">${esc(cur.pr)}</div>
+    <div class="mean">${cur.m.map(x=>`<div><span class="pos p${x[0]}">${x[0]}</span>${esc(x[1])}</div>`).join("")}</div>
+    ${cur.ex.map(e=>`<div class="ex"><button class="say" data-say="${esc(e[0])}">🔊</button><div><div class="s en">${esc(e[0])}</div><div class="k">${esc(e[1])}</div></div></div>`).join("")}
+    ${cur.tip?`<div class="tip">★ ${esc(cur.tip)}</div>`:""}`;
+}
+function answer(ok){
+  if(!deck.length)return;stopRec();
+  const w=deck.shift();
+  if(ok){S.box[w.id]=Math.min(box(w)+1,5);S.due[w.id]=addDays(GAP[S.box[w.id]]);delete S.wrong[w.id];goodN++;star(1)}
+  else{S.box[w.id]=1;S.due[w.id]=today();S.wrong[w.id]=1;deck.push(w)}
+  doneN++;save();nextCard();
+}
+$("#card").addEventListener("click",e=>{if(e.target.closest("[data-say]"))return;$("#card").classList.toggle("flip")});
+$("#bYes").onclick=()=>answer(true);$("#bNo").onclick=()=>answer(false);
+
+/* ---- 퀴즈 ---- */
+let qs=[],qi=0,qMode="",qRight=0;
+function startQuiz(mode,list){
+  qMode=mode;qs=shuffle(list&&list.length?list:WORDS);qi=0;qRight=0;touchDay();askQ();show("quiz");
+}
+function askQ(){
+  if(qi>=qs.length){finish(qRight===qs.length?"🏆":"🌟",`${qs.length}문제 중 ${qRight}개 정답!`,qRight===qs.length?"모두 맞혔어요! 최고예요.":"틀린 단어는 '틀린 단어만'에서 다시 연습해요.");return}
+  const w=qs[qi], others=shuffle(WORDS.filter(x=>x.id!==w.id)).slice(0,3), opts=shuffle([w,...others]);
+  $("#qCount").textContent=`${qi+1} / ${qs.length}`;$("#fb").textContent="";$("#qNext").classList.add("hide");
+  if(qMode==="meaning"){
+    $("#qBox").innerHTML=`<div class="qp">${w.pic}</div><div class="qw en">${esc(w.w)}</div><button class="say" style="margin-top:12px" data-say="${esc(w.say||w.w)}">🔊 듣기</button><div class="qh">무슨 뜻일까요?</div>`;
+    $("#opts").innerHTML=opts.map(o=>`<button data-id="${o.id}">${esc(meanText(o))}</button>`).join("");
+  }else{
+    $("#qBox").innerHTML=`<button class="bigsay" data-say="${esc(w.say||w.w)}">🔊</button><div class="qh">소리를 듣고 맞는 단어를 골라요</div>`;
+    $("#opts").innerHTML=opts.map(o=>`<button class="en" data-id="${o.id}">${esc(o.w)}</button>`).join("");
+    setTimeout(()=>speak(w.say||w.w),300);
+  }
+}
+$("#opts").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-id]");if(!b||!$("#qNext").classList.contains("hide"))return;
+  const w=qs[qi],ok=+b.dataset.id===w.id;
+  $("#opts").querySelectorAll("button").forEach(x=>{if(+x.dataset.id===w.id)x.classList.add("ok")});
+  if(ok){qRight++;star(1);delete S.wrong[w.id];$("#fb").textContent=["딩동댕! 🎉","정답이에요! 👍","최고! ✨"][qi%3]}
+  else{b.classList.add("bad");S.wrong[w.id]=1;S.box[w.id]=1;S.due[w.id]=today();$("#fb").textContent=`아쉬워요! 정답은 ${w.w} 😊`}
+  save();speak(w.say||w.w);$("#qNext").classList.remove("hide");
+});
+$("#qNext").onclick=()=>{qi++;askQ()};
+
+
+/* ---- 음성 채점: ① 영어 발음 → ② 한국말 뜻 ---- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let step=0,locked=false,rec=null;
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function checkEn(w,alts){
+  const tg=w.acc||[w.w.toLowerCase()];
+  return alts.some(a=>{const ws=a.toLowerCase().replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean);
+    return ws.some(x=>tg.some(t=>x===t||(t.length>=4&&lev(x,t)<=(t.length>=7?2:1))))});
+}
+function checkKo(w,alts){return alts.some(a=>{const t=a.replace(/\s/g,"");return w.ko.some(k=>t.includes(k))})}
+function setStat(t,c){const e=$("#stat");e.textContent=t;e.className="stat"+(c?" "+c:"")}
+function resetSpeak(){
+  step=0;locked=false;stopRec();
+  $("#st1").className="on";$("#st2").className="";
+  if(!SR){$("#mic").classList.add("hide");setStat("이 화면에서는 음성 채점이 안 돼요. 사파리에서 열어 주세요.");return}
+  $("#mic").classList.remove("hide");$("#mic").textContent="🎤 영어로 말하기";
+  setStat("단어를 영어로 소리 내어 말해 봐요");
+}
+function stopRec(){try{rec&&rec.abort()}catch(e){}rec=null;$("#mic").classList.remove("live")}
+function listen(){
+  if(!SR||locked||!cur)return;
+  if(rec){stopRec();return}
+  try{speechSynthesis.cancel()}catch(e){}
+  const w=cur,lang=step===0?"en-US":"ko-KR",alts=[];let err="";
+  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
+  rec.onresult=e=>{for(const r of e.results){for(const a of r)alts.push(a.transcript)}const last=e.results[e.results.length-1][0].transcript;setStat("👂 "+last)};
+  rec.onerror=e=>{err=e.error};
+  rec.onend=()=>{
+    rec=null;$("#mic").classList.remove("live");
+    if(w!==cur)return;
+    if(err==="not-allowed"||err==="service-not-allowed"){setStat("마이크를 허용해 주세요 (설정 → Safari → 마이크)","bad");return}
+    if(!alts.length){setStat("소리가 안 들렸어요. 버튼을 누르고 또박또박 말해요","bad");return}
+    const heard=alts[alts.length-1];
+    if(step===0){
+      if(checkEn(w,alts)){step=1;$("#st1").className="ok";$("#st2").className="on";$("#mic").textContent="🎤 한국말 뜻 말하기";setStat("발음 통과! 이제 뜻을 한국말로 말해요","good")}
+      else setStat(`"${heard}"(으)로 들렸어요. 다시 말해 볼까요?`,"bad");
+    }else{
+      if(checkKo(w,alts)){step=2;locked=true;$("#st2").className="ok";$("#mic").classList.add("hide");
+        $("#stat").innerHTML='<span class="pass">🎉 통과! ⭐ +1</span>';$("#card").classList.add("flip");
+        setTimeout(()=>{if(cur===w)answer(true)},2200)}
+      else setStat(`"${heard}"(이)라고 들렸어요. 뜻을 다시 말해 볼까요?`,"bad");
+    }
+  };
+  try{rec.start();$("#mic").classList.add("live");setStat(step===0?"듣고 있어요… 영어로 말해요":"듣고 있어요… 한국말로 말해요")}catch(e){rec=null;setStat("다시 눌러 주세요","bad")}
+}
+$("#mic").addEventListener("click",listen);
+
+function finish(em,t,p){$("#dEmoji").textContent=em;$("#dTitle").textContent=t;$("#dText").textContent=p;show("done")}
+
+/* ---- 목록 ---- */
+function renderList(){
+  const lv=["새 단어","1단계","2단계","3단계 ✓","4단계 ✓","완벽 ⭐"];
+  $("#listBox").innerHTML=WORDS.map(w=>`<div class="row"><span class="e">${w.pic}</span><div class="t"><b class="en">${esc(w.w)}</b><div>${esc(meanText(w))}</div></div><span class="lv">${lv[box(w)]}</span><button class="say" data-say="${esc(w.say||w.w)}">🔊</button></div>`).join("");
+  $("#resetAsk").classList.add("hide");show("list");
+}
+$("#reset").onclick=()=>$("#resetAsk").classList.remove("hide");
+$("#resetYes").onclick=()=>{S={stars:0,streak:0,last:"",box:{},due:{},wrong:{}};save();renderHome()};
+
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-say]");if(s){e.stopPropagation();speak(s.dataset.say);return}
+  const g=e.target.closest("[data-go]");if(!g)return;
+  const go=g.dataset.go;
+  if(go==="home")renderHome();
+  else if(go==="study")startStudy(WORDS.filter(isDue));
+  else if(go==="quizMeaning")startQuiz("meaning");
+  else if(go==="quizListen")startQuiz("listen");
+  else if(go==="list")renderList();
+  else if(go==="wrong"){const l=WORDS.filter(w=>S.wrong[w.id]);if(l.length)startQuiz("meaning",l);else finish("😊","틀린 단어가 없어요!","퀴즈를 풀고 틀린 단어가 생기면 여기서 연습해요.")}
+});
+document.addEventListener("keydown",e=>{if($("#study").classList.contains("hide"))return;if(e.key===" "){e.preventDefault();$("#card").classList.toggle("flip")}if(e.key==="ArrowRight")answer(true);if(e.key==="ArrowLeft")answer(false)});
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+renderHome();
+}
+</script>
+</body>
+</html>
