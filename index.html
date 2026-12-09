@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="수련 영단어">
+<meta name="theme-color" content="#ff8fbb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>수련이 영단어 카드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴은 화면을 막지 않게 나중에 불러와요 (구형 아이패드 속도 개선) -->
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Poppins:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: 다정하고 신나는 초등 4학년용 단어 공부
    IDEA: 사탕 가게 진열대 — 단어 한 장 한 장이 포장된 사탕 카드
@@ -19,7 +27,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Jua,"Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .en{font-family:Poppins,system-ui,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px;border-radius:18px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px;border-radius:18px;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 .wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 40px}
 .hide{display:none!important}
@@ -78,14 +86,16 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 .back{background:var(--card);border:2px solid var(--line);padding:0 16px}
 .count{color:var(--soft);font-size:17px}
 .stage{perspective:1200px}
-.card{position:relative;min-height:420px;transform-style:preserve-3d;transition:transform .5s;cursor:pointer}
+.card{position:relative;min-height:420px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .4s ease-out;cursor:pointer;will-change:transform;touch-action:manipulation}
+.card.snap{transition:none}
 .card.flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:3px solid var(--line);border-radius:30px;padding:24px;display:flex;flex-direction:column;box-shadow:0 8px 0 var(--line)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:3px solid var(--line);border-radius:30px;padding:24px;display:flex;flex-direction:column;border-bottom-width:9px;-webkit-transform:translateZ(0)}
 .front{align-items:center;justify-content:center;text-align:center;gap:6px}
 .front .pic{font-size:90px;line-height:1}
 .front .word{font-size:clamp(44px,12vw,68px);font-weight:700;line-height:1.1;margin-top:10px}
 .front .hint{color:var(--soft);font-size:15px;margin-top:12px}
-.back-f{transform:rotateY(180deg);overflow:auto;gap:10px}
+.back-f{transform:rotateY(180deg);-webkit-transform:rotateY(180deg);overflow:hidden;gap:10px}
+.card.flip .back-f{overflow:auto;-webkit-overflow-scrolling:touch}
 .say{background:var(--lemon);color:#3b1f2b;min-width:48px;padding:0 14px;font-size:20px}
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .hd .w{font-size:34px;font-weight:700}
@@ -166,7 +176,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 
 <style>
 .list{display:grid;gap:10px;margin-top:4px}
-.row{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.row{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px;content-visibility:auto;contain-intrinsic-size:auto 76px}
 .row .e{font-size:30px}
 .row .t{flex:1}
 .row .t b{font-size:21px}
@@ -275,7 +285,8 @@ function setMute(){$("#mute").textContent=S.mute?"🔇":"🔊";$("#mute").setAtt
 $("#mute").onclick=()=>{S.mute=!S.mute;save();setMute();SFX.ok()};
 setMute();
 
-function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+let VOICE=null;
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;const v=VOICE||(VOICE=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang))||null);if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function touchDay(){const t=today();if(S.last===t)return;S.streak=(S.last===addDays(-1))?S.streak+1:1;S.last=t;save()}
 function star(n){S.stars+=n;$("#stars").textContent=S.stars}
 
@@ -303,7 +314,7 @@ function startStudy(list){
 }
 function nextCard(){
   if(!deck.length){finish("📖",`카드 공부 끝!`,`알아요 ${goodN}번 · 별 ${goodN}개를 모았어요.`);return}
-  cur=deck[0];$("#card").classList.remove("flip");resetSpeak();
+  cur=deck[0];const cd=$("#card");if(cd.classList.contains("flip")){cd.classList.add("snap");cd.classList.remove("flip");void cd.offsetWidth;cd.classList.remove("snap")}resetSpeak();
   $("#sCount").textContent=`남은 카드 ${deck.length}`;
   $("#front").innerHTML=`<div class="pic">${esc(cur.pic)}</div><div class="word en">${esc(cur.w)}</div>
     <button class="say" data-say="${esc(cur.say||cur.w)}">🔊 듣기</button><div class="hint">카드를 누르면 뜻이 나와요</div>`;
@@ -413,9 +424,13 @@ $("#mic").addEventListener("click",()=>listen(false));
 function finish(em,t,p){SFX.done();$("#dEmoji").textContent=em;$("#dTitle").textContent=t;$("#dText").textContent=p;show("done")}
 
 /* ---- 목록 ---- */
+let listTok=0;
 function renderList(){
   const lv=["새 단어","1단계","2단계","3단계 ✓","4단계 ✓","완벽 ⭐"];
-  $("#listBox").innerHTML=WORDS.map(w=>`<div class="row"><span class="e">${esc(w.pic)}</span><div class="t"><b class="en">${esc(w.w)}</b><div>${esc(meanText(w))}</div></div><span class="lv">${lv[box(w)]}</span><button class="say" data-say="${esc(w.say||w.w)}">🔊</button></div>`).join("");
+  const rowHtml=w=>`<div class="row"><span class="e">${esc(w.pic)}</span><div class="t"><b class="en">${esc(w.w)}</b><div>${esc(meanText(w))}</div></div><span class="lv">${lv[box(w)]}</span><button class="say" data-say="${esc(w.say||w.w)}">🔊</button></div>`;
+  const box2=$("#listBox"),tok=++listTok;box2.innerHTML=WORDS.slice(0,40).map(rowHtml).join("");
+  /* 단어가 많으면 나눠서 그려요 (화면이 멈추지 않게) */
+  let i=40;const more=()=>{if(tok!==listTok||i>=WORDS.length)return;box2.insertAdjacentHTML("beforeend",WORDS.slice(i,i+80).map(rowHtml).join(""));i+=80;setTimeout(more,30)};setTimeout(more,60);
   $("#resetAsk").classList.add("hide");show("list");
 }
 $("#reset").onclick=()=>$("#resetAsk").classList.remove("hide");
@@ -453,7 +468,9 @@ document.addEventListener("click",e=>{
   else if(go==="wrong"){const l=WORDS.filter(w=>S.wrong[w.id]);if(l.length)startQuiz("meaning",l);else finish("😊","틀린 단어가 없어요!","퀴즈를 풀고 틀린 단어가 생기면 여기서 연습해요.")}
 });
 document.addEventListener("keydown",e=>{if($("#study").classList.contains("hide"))return;if(e.key===" "){e.preventDefault();$("#card").classList.toggle("flip")}if(e.key==="ArrowRight")answer(true);if(e.key==="ArrowLeft")answer(false)});
-try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{VOICE=null}}catch(e){}
+/* 앱 파일을 기기에 저장해서 빨리 열리게 해요 */
+if("serviceWorker" in navigator&&/^https:/.test(location.protocol))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 renderHome();
 }
 </script>
